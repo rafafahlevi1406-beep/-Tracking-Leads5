@@ -1,0 +1,2240 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracking Leads | Premium Dashboard</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root {
+            /* Premium Minimalist Palette */
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #1a1a1a;
+            --bg-card: rgba(30, 30, 40, 0.8);
+            --bg-glass: rgba(255, 255, 255, 0.03);
+            --accent-gold: #f4c430;
+            --accent-gold-dark: #d4a017;
+            --accent-bronze: #b89778;
+            --text-primary: #f8f9fa;
+            --text-secondary: #adb5bd;
+            --border-gold: rgba(244, 196, 48, 0.2);
+            --border-glass: rgba(255, 255, 255, 0.1);
+            --status-new: #10b981;
+            --status-contacted: #f59e0b;
+            --status-qualified: #3b82f6;
+            --status-closed: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 50%, #111 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 80%, rgba(244, 196, 48, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(184, 151, 120, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 3rem 2rem;
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+        }
+
+        .header h1 {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-gold), #ffffff, var(--accent-bronze));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .header p {
+            font-size: 1.125rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+            letter-spacing: 0.025em;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 1px solid var(--border-gold);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 35px 60px -15px rgba(244, 196, 48, 0.15);
+            border-color: var(--accent-gold);
+        }
+
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+
+        .stat-icon {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-bronze));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            opacity: 0.9;
+        }
+
+        .stat-number {
+            font-size: 2.75rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-gold), #ffffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        /* Controls */
+        .controls {
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            padding: 2rem;
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.4);
+            position: relative;
+            z-index: 50;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .form-control {
+            flex: 1;
+            min-width: 220px;
+            padding: 1rem 1.25rem;
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .form-control::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 0 3px rgba(244, 196, 48, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .btn {
+            padding: 1rem 1.75rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-gold-dark));
+            color: #1a1a1a;
+            box-shadow: 0 10px 25px rgba(244, 196, 48, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 40px rgba(244, 196, 48, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            border: 1px solid var(--border-glass);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--accent-gold);
+        }
+
+        /* Table */
+        .table-container {
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            overflow-x: auto;
+            overflow-y: visible;
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            z-index: 1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: rgba(26, 26, 34, 0.8);
+            padding: 1.5rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border-glass);
+        }
+
+        td {
+            padding: 1.5rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+        }
+
+        tr:hover td {
+            background: rgba(244, 196, 48, 0.05);
+        }
+
+        .status,
+        .source-tag {
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+
+        .status.new {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--status-new);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .status.contacted {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--status-contacted);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .status.qualified {
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--status-qualified);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .status.closed {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--status-closed);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .source-tag {
+            background: rgba(244, 196, 48, 0.15);
+            color: var(--accent-gold);
+            border: 1px solid rgba(244, 196, 48, 0.3);
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+            margin-right: 0.5rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .control-row {
+                flex-direction: column;
+            }
+
+            .form-control {
+                min-width: auto;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate {
+            animation: fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        .stat-card:nth-child(1) {
+            animation-delay: 0.1s;
+        }
+
+        .stat-card:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .stat-card:nth-child(3) {
+            animation-delay: 0.3s;
+        }
+
+        .stat-card:nth-child(4) {
+            animation-delay: 0.4s;
+        }
+
+        /* Loading */
+        .loading {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(244, 196, 48, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--accent-gold);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-glass);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(var(--accent-gold), var(--accent-gold-dark));
+            border-radius: 4px;
+        }
+
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .btn-icon:hover {
+            background: linear-gradient(135deg, #f4c430, #d4a017);
+            color: #000;
+            transform: translateY(-2px);
+        }
+
+        .btn-icon.danger:hover {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        .dropdown {
+            position: relative;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            bottom: 120%;
+            right: 0;
+            background: rgba(20, 20, 25, 0.95);
+            backdrop-filter: blur(15px);
+            border-radius: 12px;
+            padding: 6px;
+            display: none;
+            min-width: 150px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            z-index: 9999;
+        }
+
+        .dropdown-menu div {
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .dropdown-menu div:hover {
+            background: rgba(244, 196, 48, 0.15);
+        }
+
+        .dropdown:hover .dropdown-menu {
+            display: block;
+        }
+
+        .status {
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .status.new {
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+        }
+
+        .status.contacted {
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+        }
+
+        .status.qualified {
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
+        }
+
+        .status.closed {
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+        }
+
+        tr {
+            transition: all 0.3s ease;
+        }
+
+        tr:hover {
+            transform: scale(1.01);
+        }
+
+        .action-cell {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        /* PREMIUM MODAL */
+        .lead-modal {
+            display: none;
+
+            position: fixed;
+            inset: 0;
+
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+
+            justify-content: center;
+            align-items: center;
+
+            z-index: 99999;
+        }
+
+        .lead-modal-content {
+
+            width: min(92vw, 500px);
+            max-height: 90vh;
+            overflow-y: auto;
+
+            background: linear-gradient(135deg,
+                    #0f172a,
+                    #111827);
+
+            border: 1px solid rgba(255, 215, 0, 0.15);
+
+            border-radius: 28px;
+
+            padding: 24px;
+
+            box-shadow:
+                0 0 40px rgba(255, 193, 7, 0.15),
+                0 15px 40px rgba(0, 0, 0, 0.5);
+
+            position: relative;
+        }
+
+        .lead-modal-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .lead-modal-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .lead-modal-content::-webkit-scrollbar-thumb {
+            background: #fbbf24;
+            border-radius: 20px;
+        }
+
+        @keyframes modalShow {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .close-modal {
+
+            position: absolute;
+            top: 15px;
+            right: 15px;
+
+            width: 42px;
+            height: 42px;
+
+            border: none;
+            border-radius: 50%;
+
+            background: rgba(255, 255, 255, 0.08);
+
+            color: #fff;
+
+            cursor: pointer;
+            transition: .3s;
+        }
+
+        .close-modal:hover {
+            background: #fbbf24;
+            color: #000;
+        }
+
+        .close-modal:hover {
+            background: #ef4444;
+        }
+
+        .lead-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+
+            margin-bottom: 2rem;
+        }
+
+        .lead-avatar {
+            width: 72px;
+            height: 72px;
+
+            border-radius: 50%;
+
+            background: linear-gradient(135deg, #f4c430, #d4a017);
+
+            color: black;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            font-size: 1.8rem;
+            font-weight: 800;
+        }
+
+        .lead-header h2 {
+            font-size: 1.5rem;
+            margin-bottom: 4px;
+        }
+
+        .lead-header p {
+            color: #aaa;
+        }
+
+        .lead-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+
+            margin-bottom: 2rem;
+        }
+
+        .detail-box {
+            background: rgba(255, 255, 255, 0.04);
+
+            border: 1px solid rgba(255, 255, 255, 0.05);
+
+            padding: 1rem;
+
+            border-radius: 16px;
+        }
+
+        .detail-box span {
+            display: block;
+            font-size: .8rem;
+            color: #aaa;
+
+            margin-bottom: 6px;
+        }
+
+        .detail-box {
+
+            background: rgba(255, 255, 255, 0.04);
+
+            border: 1px solid rgba(255, 255, 255, 0.08);
+
+            border-radius: 18px;
+
+            padding: 18px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        @media(max-width:600px) {
+
+            .lead-details {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-actions {
+                flex-direction: column;
+            }
+
+        }
+
+        .avatar-mini {
+            width: 40px;
+            height: 40px;
+
+            border-radius: 50%;
+
+            background: linear-gradient(135deg, #f4c430, #d4a017);
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            color: #000;
+            font-weight: 800;
+
+            flex-shrink: 0;
+        }
+
+        .user-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* PREMIUM SELECT */
+        select.form-control {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+
+            background:
+                linear-gradient(145deg,
+                    rgba(255, 255, 255, 0.05),
+                    rgba(255, 255, 255, 0.02));
+
+            border: 1px solid rgba(244, 196, 48, 0.18);
+
+            color: #fff;
+
+            font-weight: 500;
+
+            cursor: pointer;
+
+            position: relative;
+
+            padding-right: 50px;
+
+            transition: all .3s ease;
+
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='white' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 5.646a.5.5 0 0 1 .708 0L8 11.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            background-size: 16px;
+        }
+
+        select.form-control:hover {
+            border-color: #f4c430;
+
+            box-shadow:
+                0 0 0 3px rgba(244, 196, 48, 0.08);
+        }
+
+        select.form-control:focus {
+            outline: none;
+
+            border-color: #f4c430;
+
+            box-shadow:
+                0 0 0 4px rgba(244, 196, 48, 0.12);
+        }
+
+        /* OPTION */
+        select.form-control option {
+            background: #1c1c22;
+            color: #fff;
+            padding: 12px;
+        }
+
+        /* CUSTOM PREMIUM SELECT */
+        .custom-select {
+            position: relative;
+            min-width: 260px;
+        }
+
+        .select-selected {
+            height: 62px;
+
+            padding: 0 20px;
+
+            border-radius: 18px;
+
+            background:
+                linear-gradient(145deg,
+                    rgba(255, 255, 255, 0.05),
+                    rgba(255, 255, 255, 0.02));
+
+            border: 1px solid rgba(244, 196, 48, 0.18);
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            color: #fff;
+
+            cursor: pointer;
+
+            transition: .3s;
+        }
+
+        .select-selected:hover {
+            border-color: #f4c430;
+
+            box-shadow:
+                0 0 0 4px rgba(244, 196, 48, 0.08);
+        }
+
+        .select-selected i {
+            transition: .3s;
+        }
+
+        .custom-select.active .select-selected i {
+            transform: rotate(180deg);
+        }
+
+        .select-options {
+            position: absolute;
+
+            top: 110%;
+            left: 0;
+            right: 0;
+
+            background: rgba(20, 20, 25, 0.98);
+
+            backdrop-filter: blur(20px);
+
+            border-radius: 18px;
+
+            overflow: hidden;
+
+            border: 1px solid rgba(255, 255, 255, 0.06);
+
+            box-shadow:
+                0 20px 40px rgba(0, 0, 0, 0.45);
+
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+
+            transition: .3s;
+
+            z-index: 9999;
+        }
+
+        .custom-select.active .select-options {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .select-options div {
+            padding: 16px 20px;
+
+            display: flex;
+            align-items: center;
+            gap: 12px;
+
+            cursor: pointer;
+
+            color: #fff;
+
+            transition: .25s;
+        }
+
+        .select-options div:hover {
+            background: rgba(244, 196, 48, 0.12);
+
+            color: #f4c430;
+
+            padding-left: 24px;
+        }
+
+        .select-options i {
+            width: 18px;
+        }
+
+        /* LOGIN PAGE */
+        .login-page {
+            position: fixed;
+            inset: 0;
+
+            background:
+                linear-gradient(135deg,
+                    rgba(10, 10, 10, 0.96),
+                    rgba(20, 20, 25, 0.98));
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            overflow-y: auto;
+
+            padding: 30px 16px;
+
+            z-index: 99999;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 370px;
+
+            margin: auto;
+
+            min-height: auto;
+        }
+
+        body {
+            overflow-x: hidden;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 450px;
+
+            background: rgba(20, 20, 25, 0.92);
+
+            border: 1px solid rgba(244, 196, 48, 0.15);
+
+            border-radius: 30px;
+
+            padding: 3rem;
+
+            backdrop-filter: blur(20px);
+
+            box-shadow:
+                0 30px 80px rgba(0, 0, 0, 0.55),
+                0 0 40px rgba(244, 196, 48, 0.06);
+
+            position: relative;
+
+            overflow: hidden;
+        }
+
+        .login-card::before {
+            content: '';
+
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+
+            height: 2px;
+
+            background:
+                linear-gradient(90deg,
+                    transparent,
+                    #f4c430,
+                    transparent);
+        }
+
+        .login-logo {
+            width: 90px;
+            height: 90px;
+
+            border-radius: 24px;
+
+            background:
+                linear-gradient(135deg,
+                    #f4c430,
+                    #d4a017);
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            margin: auto;
+            margin-bottom: 1.5rem;
+
+            font-size: 2rem;
+
+            color: #111;
+
+            box-shadow:
+                0 20px 40px rgba(244, 196, 48, 0.25);
+        }
+
+        .login-title {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-title h2 {
+            font-size: 2rem;
+
+            background:
+                linear-gradient(135deg,
+                    #f4c430,
+                    #ffffff);
+
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+
+            margin-bottom: .5rem;
+        }
+
+        .login-title p {
+            color: #aaa;
+        }
+
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .login-input {
+            width: 100%;
+
+            padding: 1rem 1.2rem;
+
+            border-radius: 16px;
+
+            border: 1px solid rgba(255, 255, 255, 0.08);
+
+            background: rgba(255, 255, 255, 0.04);
+
+            color: white;
+
+            font-size: .95rem;
+
+            transition: .3s;
+        }
+
+        .login-input:focus {
+            outline: none;
+
+            border-color: #f4c430;
+
+            box-shadow:
+                0 0 0 4px rgba(244, 196, 48, 0.12);
+        }
+
+        .login-btn {
+            height: 58px;
+
+            border: none;
+
+            border-radius: 18px;
+
+            background:
+                linear-gradient(135deg,
+                    #f4c430,
+                    #d4a017);
+
+            color: #111;
+
+            font-size: 1rem;
+            font-weight: 700;
+
+            cursor: pointer;
+
+            transition: .3s;
+
+            margin-top: .5rem;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-3px);
+
+            box-shadow:
+                0 15px 35px rgba(244, 196, 48, 0.3);
+        }
+
+        .login-error {
+            display: none;
+
+            background: rgba(239, 68, 68, 0.15);
+
+            border: 1px solid rgba(239, 68, 68, 0.25);
+
+            color: #ffb4b4;
+
+            padding: 14px;
+
+            border-radius: 14px;
+
+            font-size: .9rem;
+        }
+
+        .login-footer {
+            margin-top: 2rem;
+
+            text-align: center;
+
+            color: #777;
+
+            font-size: .85rem;
+        }
+
+        .login-info {
+            margin-top: 1.5rem;
+
+            padding: 1rem;
+
+            border-radius: 16px;
+
+            background: rgba(255, 255, 255, 0.04);
+
+            border: 1px solid rgba(244, 196, 48, 0.12);
+
+            color: #ddd;
+
+            text-align: center;
+        }
+
+        .login-info h4 {
+            color: #f4c430;
+
+            margin-bottom: .8rem;
+        }
+
+        .login-info p {
+            margin: .3rem 0;
+
+            font-weight: 600;
+        }
+
+        .login-info small {
+            color: #888;
+        }
+
+        /* MOBILE RESPONSIVE */
+        @media (max-width: 768px) {
+
+            .lead-modal {
+                display: none;
+
+                position: fixed;
+                inset: 0;
+
+                background: rgba(0, 0, 0, 0.8);
+                backdrop-filter: blur(8px);
+
+                justify-content: center;
+                align-items: center;
+
+                z-index: 99999;
+            }
+
+            .lead-modal-content {
+
+                width: min(92vw, 500px);
+                max-height: 90vh;
+                overflow-y: auto;
+
+                background: linear-gradient(135deg,
+                        #0f172a,
+                        #111827);
+
+                border: 1px solid rgba(255, 215, 0, 0.15);
+
+                border-radius: 28px;
+
+                padding: 24px;
+
+                box-shadow:
+                    0 0 40px rgba(255, 193, 7, 0.15),
+                    0 15px 40px rgba(0, 0, 0, 0.5);
+
+                position: relative;
+            }
+
+            .lead-modal-content::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .lead-modal-content::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            .lead-modal-content::-webkit-scrollbar-thumb {
+                background: #fbbf24;
+                border-radius: 20px;
+            }
+
+            .lead-header {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .lead-avatar {
+                width: 60px;
+                height: 60px;
+                font-size: 1.4rem;
+            }
+
+            .lead-header h2 {
+                font-size: 1.2rem;
+            }
+
+            .lead-details {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .detail-box {
+
+                background: rgba(255, 255, 255, 0.04);
+
+                border: 1px solid rgba(255, 255, 255, 0.08);
+
+                border-radius: 18px;
+
+                padding: 18px;
+            }
+
+            .modal-actions {
+                flex-direction: column;
+            }
+
+            .modal-actions .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+        }
+    </style>
+</head>
+
+<body>
+    <!-- LOGIN PAGE -->
+    <div class="login-page" id="loginPage">
+
+        <div class="login-card animate">
+
+            <div class="login-logo">
+                <i class="fas fa-chart-line"></i>
+            </div>
+
+            <div class="login-title">
+                <h2>Lead Tracker Login</h2>
+                <p>Masuk untuk mengakses dashboard</p>
+            </div>
+
+            <div class="login-form">
+
+                <div class="login-error" id="loginError">
+                    Email atau password salah!
+                </div>
+
+                <input type="email" class="login-input" id="loginEmail" placeholder="Masukkan email">
+
+                <input type="password" class="login-input" id="loginPassword" placeholder="Masukkan password">
+
+                <button class="login-btn" onclick="login()">
+                    <i class="fas fa-lock"></i>
+                    Login Dashboard
+                </button>
+
+            </div>
+
+            <div class="login-info">
+
+                <p>Email : admin@gmail.com</p>
+                <p>Password : admin123</p>
+
+                <small>
+                    Gunakan akun di atas untuk mengecek data lead dan dashboard.
+                </small>
+
+            </div>
+
+            <div class="login-footer">
+                Premium Lead Tracker System
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="container" id="mainDashboard" style="display:none;">
+
+        <!-- Header -->
+        <div class="header animate">
+            <h1>Lead Tracker</h1>
+            <p>Google Sheets • Real-time Dashboard</p>
+            <div style="margin-top: 1.5rem;">
+
+                <button class="btn btn-secondary" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Logout
+                </button>
+
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card animate">
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
+                <div class="stat-number" id="totalLeads">1,247</div>
+                <div class="stat-label">Total Leads</div>
+            </div>
+            <div class="stat-card animate">
+                <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                <div class="stat-number" id="newLeads">156</div>
+                <div class="stat-label">New Leads</div>
+            </div>
+            <div class="stat-card animate">
+                <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-number" id="qualifiedLeads">89</div>
+                <div class="stat-label">Qualified</div>
+            </div>
+            <div class="stat-card animate">
+                <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                <div class="stat-number" id="conversionRate">7.2%</div>
+                <div class="stat-label">Conversion</div>
+            </div>
+        </div>
+
+        <!-- 🔥 TAMBAHKAN DI SINI -->
+        <div style="margin-bottom: 2rem;">
+            <canvas id="leadChart" height="100"></canvas>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls animate">
+
+            <!-- FORM INPUT -->
+            <div class="control-row">
+
+                <input type="text" class="form-control" id="nameInput" placeholder="Nama Lead">
+
+                <input type="email" class="form-control" id="emailInput" placeholder="Email">
+
+                <input type="text" class="form-control" id="phoneInput" placeholder="Nomor HP">
+
+                <div class="custom-select">
+
+                    <div class="select-selected">
+                        <span>Direct Search</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+
+                    <div class="select-options">
+
+                        <div data-value="direct-search">
+                            <i class="fas fa-search"></i>
+                            Direct Search
+                        </div>
+
+                        <div data-value="website">
+                            <i class="fas fa-globe"></i>
+                            Website
+                        </div>
+
+                        <div data-value="social">
+                            <i class="fas fa-hashtag"></i>
+                            Social
+                        </div>
+
+                        <div data-value="referral">
+                            <i class="fas fa-user-friends"></i>
+                            Referral
+                        </div>
+
+                        <div data-value="ads">
+                            <i class="fas fa-bullhorn"></i>
+                            Google Ads
+                        </div>
+
+                    </div>
+
+                    <input type="hidden" id="website" value="direct-search">
+
+                </div>
+
+                <button class="btn btn-primary" onclick="addLead()">
+
+                    <i class="fas fa-plus"></i>
+                    Tambah Lead
+
+                </button>
+
+            </div>
+
+            <!-- SEARCH -->
+            <div class="control-row">
+
+                <input type="text" class="form-control" id="searchInput" placeholder="Search leads...">
+
+                <button class="btn btn-primary" onclick="searchLeads()">
+
+                    <span class="loading" id="searchLoading" style="display: none;">
+                    </span>
+
+                    Search
+                </button>
+                <button class="btn btn-secondary" onclick="refreshData()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+            <div class="control-row">
+                <div class="custom-select">
+
+                    <div class="select-selected">
+                        <span>All Status</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+
+                    <div class="select-options">
+
+                        <div data-value="">
+                            <i class="fas fa-layer-group"></i>
+                            All Status
+                        </div>
+
+                        <div data-value="new">
+                            🟢 New
+                        </div>
+
+                        <div data-value="contacted">
+                            🟡 Contacted
+                        </div>
+
+                        <div data-value="qualified">
+                            🔵 Qualified
+                        </div>
+
+                        <div data-value="closed">
+                            🔴 Closed
+                        </div>
+
+                    </div>
+
+                    <input type="hidden" id="statusFilter" value="">
+
+                </div>
+                <div class="custom-select">
+
+                    <div class="select-selected">
+                        <span>All Sources</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+
+                    <div class="select-options">
+
+                        <div data-value="">
+                            <i class="fas fa-database"></i>
+                            All Sources
+                        </div>
+
+                        <div data-value="website">
+                            <i class="fas fa-globe"></i>
+                            Website
+                        </div>
+
+                        <div data-value="social">
+                            <i class="fas fa-hashtag"></i>
+                            Social
+                        </div>
+
+                        <div data-value="referral">
+                            <i class="fas fa-user-friends"></i>
+                            Referral
+                        </div>
+
+                        <div data-value="ads">
+                            <i class="fas fa-bullhorn"></i>
+                            Google Ads
+                        </div>
+
+                        <div data-value="direct-search">
+                            <i class="fas fa-search"></i>
+                            Direct Search
+                        </div>
+
+                    </div>
+
+                    <input type="hidden" id="sourceFilter" value="">
+
+                </div>
+
+                <button class="btn btn-secondary" onclick="exportExcel()">
+
+                    <i class="fas fa-file-excel"></i>
+                    Export Excel
+
+                </button>
+                <button class="btn btn-secondary" onclick="exportPDF()">
+
+                    <i class="fas fa-file-pdf"></i>
+                    Export PDF
+
+                </button>
+                <input type="date" class="form-control" id="dateFilter">
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container">
+            <table id="leadsTable">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Source</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="leadsBody"></tbody>
+            </table>
+        </div>
+
+        <!-- PREMIUM MODAL -->
+        <div id="leadModal" class="lead-modal">
+
+            <div class="lead-modal-content">
+
+                <button class="close-modal" onclick="closeLeadModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+
+                <div class="lead-header">
+
+                    <div class="lead-avatar" id="modalAvatar">
+                        A
+                    </div>
+
+                    <div>
+                        <h2 id="modalName">Nama Lead</h2>
+                        <p id="modalEmail">email@gmail.com</p>
+                    </div>
+
+                </div>
+
+                <div class="lead-details">
+
+                    <div class="detail-box">
+                        <span>Phone</span>
+                        <strong id="modalPhone"></strong>
+                    </div>
+
+                    <div class="detail-box">
+                        <span>Source</span>
+                        <strong id="modalSource"></strong>
+                    </div>
+
+                    <div class="detail-box">
+                        <span>Status</span>
+                        <strong id="modalStatus"></strong>
+                    </div>
+
+                    <div class="detail-box">
+                        <span>Date</span>
+                        <strong id="modalDate"></strong>
+                    </div>
+
+                </div>
+
+                <div class="modal-actions">
+
+                    <button class="btn btn-primary" id="waButton">
+                        <i class="fab fa-whatsapp"></i>
+                        WhatsApp
+                    </button>
+
+                    <button class="btn btn-secondary" onclick="closeLeadModal()">
+                        Close
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <script>
+            let allLeads = [];
+            let currentLeads = [];
+
+            const scriptUrl = "https://script.google.com/macros/s/AKfycbxdzGdAalYXbkRtbvD44ker7hLYUxfjK17rrvNCUyGEZnFIjYo2qXffOtQPLBn9-avYqA/exec";
+
+            // [JavaScript functionality sama persis seperti sebelumnya]
+            document.addEventListener('DOMContentLoaded', function () {
+                const saved = JSON.parse(localStorage.getItem("leads"));
+
+                if (saved && saved.length > 0) {
+                    allLeads = saved;
+                    currentLeads = saved;
+                }
+
+                loadLeads();
+                updateStats();
+
+                document.getElementById('statusFilter').addEventListener('change', filterLeads);
+                document.getElementById('sourceFilter').addEventListener('change', filterLeads);
+                document.getElementById('dateFilter').addEventListener('change', filterLeads);
+            });
+
+            function saveToLocal() {
+                localStorage.setItem("leads", JSON.stringify(allLeads));
+            }
+
+
+            function loadLeads() {
+                const tbody = document.getElementById('leadsBody');
+                tbody.innerHTML = '';
+                currentLeads.forEach((lead, index) => {
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+<td>${index + 1}</td>
+<td>
+    <div class="user-cell">
+
+        <div class="avatar-mini">
+            ${lead.name.charAt(0).toUpperCase()}
+        </div>
+
+        <div>
+            ${lead.name}
+        </div>
+
+    </div>
+</td>
+<td>${lead.email}</td>
+<td>${lead.phone}</td>
+<td><span class="source-tag">${lead.source}</span></td>
+<td>${new Date(lead.date).toLocaleDateString('id-ID')}</td>
+<td>
+    <span class="status ${lead.status}">
+        ${lead.status}
+    </span>
+</td>
+<td class="action-cell">
+
+    <button class="btn-icon" title="View"
+        onclick="viewLead('${lead.id}')">
+        <i class="fas fa-eye"></i>
+    </button>
+
+    <button class="btn-icon" title="Edit"
+        onclick="editLead('${lead.id}')">
+        <i class="fas fa-pen"></i>
+    </button>
+
+    <button class="btn-icon danger" title="Delete"
+        onclick="deleteLead('${lead.id}')">
+        <i class="fas fa-trash"></i>
+    </button>
+
+    <div class="dropdown">
+
+        <button class="btn-icon" title="Change Status">
+            <i class="fas fa-sync-alt"></i>
+        </button>
+
+        <div class="dropdown-menu">
+
+            <div onclick="updateStatus('${lead.id}', 'new')">
+                🟢 New
+            </div>
+
+            <div onclick="updateStatus('${lead.id}', 'contacted')">
+                🟡 Contacted
+            </div>
+
+            <div onclick="updateStatus('${lead.id}', 'qualified')">
+                🔵 Qualified
+            </div>
+
+            <div onclick="updateStatus('${lead.id}', 'closed')">
+                🔴 Closed
+            </div>
+
+        </div>
+
+    </div>
+
+</td>
+`;
+                });
+            }
+
+            function searchLeads() {
+                const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+                const loading = document.getElementById('searchLoading');
+                loading.style.display = 'inline-block';
+                setTimeout(() => {
+                    currentLeads = allLeads.filter(lead =>
+                        lead.name.toLowerCase().includes(searchTerm) ||
+                        lead.email.toLowerCase().includes(searchTerm) ||
+                        lead.phone.includes(searchTerm)
+                    );
+                    loadLeads();
+                    updateStats();
+                    loading.style.display = 'none';
+                }, 800);
+            }
+
+            function filterLeads() {
+
+                let filtered = [...allLeads];
+
+                const statusFilter =
+                    document.getElementById('statusFilter').value;
+
+                const sourceFilter =
+                    document.getElementById('sourceFilter').value;
+
+                const dateFilter =
+                    document.getElementById('dateFilter').value;
+
+                if (statusFilter) {
+                    filtered = filtered.filter(
+                        lead => lead.status === statusFilter
+                    );
+                }
+
+                if (sourceFilter) {
+                    filtered = filtered.filter(
+                        lead => lead.source === sourceFilter
+                    );
+                }
+
+                // hanya filter tanggal jika ada isi
+                if (dateFilter) {
+
+                    const selectedDate =
+                        new Date(dateFilter)
+                            .toISOString()
+                            .split("T")[0];
+
+                    filtered = filtered.filter(lead => {
+
+                        return new Date(lead.date)
+                            .toISOString()
+                            .split("T")[0] === selectedDate;
+
+                    });
+
+                }
+
+                currentLeads = filtered;
+
+                loadLeads();
+                updateStats();
+            }
+            function refreshData() {
+
+                const btn = event.target.closest('button');
+                const icon = btn.querySelector('i');
+
+                icon.classList.add('fa-spin');
+
+                setTimeout(() => {
+
+                    // Ambil ulang data local
+                    const saved = JSON.parse(localStorage.getItem("leads")) || [];
+
+                    allLeads = saved;
+                    currentLeads = saved;
+
+                    loadLeads();
+                    updateStats();
+
+                    icon.classList.remove('fa-spin');
+
+                }, 800);
+            }
+
+            function updateStats() {
+                document.getElementById('totalLeads').textContent = currentLeads.length.toLocaleString();
+                document.getElementById('newLeads').textContent = currentLeads.filter(l => l.status === 'new').length;
+                document.getElementById('qualifiedLeads').textContent = currentLeads.filter(l => l.status === 'qualified').length;
+                const conversionRate = (currentLeads.filter(l => l.status === 'closed').length / Math.max(1, currentLeads.length) * 100).toFixed(1);
+                document.getElementById('conversionRate').textContent = conversionRate + '%';
+                renderChart(); // 🔥 WAJIB
+            }
+
+            function viewLead(id) {
+
+                const lead = allLeads.find(l => l.id === id);
+
+                if (!lead) return;
+
+                document.getElementById("leadModal").style.display = "flex";
+
+                document.getElementById("modalName").textContent = lead.name;
+
+                document.getElementById("modalEmail").textContent = lead.email;
+
+                document.getElementById("modalPhone").textContent = lead.phone;
+
+                document.getElementById("modalSource").textContent = lead.source;
+
+                document.getElementById("modalStatus").textContent = lead.status;
+
+                document.getElementById("modalDate").textContent =
+                    new Date(lead.date).toLocaleDateString('id-ID');
+
+                document.getElementById("modalAvatar").textContent =
+                    lead.name.charAt(0).toUpperCase();
+
+                document.getElementById("waButton").onclick = () => {
+
+                    let phone = `${lead.phone}`.replace(/\D/g, '');
+
+                    // Ubah 08 menjadi 628
+                    if (phone.startsWith('0')) {
+                        phone = '62' + phone.substring(1);
+                    }
+
+                    const message = encodeURIComponent(
+                        `Halo ${lead.name}, terima kasih telah menjadi lead kami.`
+                    );
+
+                    window.open(
+                        `https://wa.me/${phone}?text=${message}`,
+                        '_blank'
+                    );
+                };
+            }
+
+            function updateStatus(id, status) {
+
+                const lead = allLeads.find(l => l.id === id);
+
+                if (lead) {
+
+                    lead.status = status;
+
+                    saveToLocal(); // 🔥 tambahkan ini
+
+                    loadLeads();
+                    updateStats();
+                }
+            }
+
+            async function loadDataFromGoogleSheet() {
+                try {
+                    const response = await fetch(scriptUrl + "?action=getLeads");
+                    const data = await response.json();
+
+                    allLeads = data;
+                    currentLeads = [...data];
+
+                    loadLeads();
+                    updateStats();
+
+                } catch (err) {
+                    console.error("Gagal mengambil data:", err);
+                }
+            }
+
+            async function login() {
+                const email = document.getElementById("loginEmail").value.trim();
+                const password = document.getElementById("loginPassword").value.trim();
+
+                try {
+                    const response = await fetch(scriptUrl, {
+                        method: "POST",
+                        body: JSON.stringify({
+                            action: "login",
+                            email: email,
+                            password: password
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        localStorage.setItem("isLogin", "true");
+                        localStorage.setItem("id_admin", result.id_admin);
+                        localStorage.setItem("username", result.username);
+
+                        showDashboard();
+                        loadDataFromGoogleSheet();
+                    } else {
+                        document.getElementById("loginError").style.display = "block";
+                        document.getElementById("loginError").innerText = result.message;
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert("Gagal terhubung ke server.");
+                }
+            }
+
+            let chart;
+
+            function renderChart() {
+                const ctx = document.getElementById('leadChart');
+
+                const statusCount = {
+                    new: 0,
+                    contacted: 0,
+                    qualified: 0,
+                    closed: 0
+                };
+
+                allLeads.forEach(l => {
+                    statusCount[l.status]++;
+                });
+
+                const data = {
+                    labels: ['New', 'Contacted', 'Qualified', 'Closed'],
+                    datasets: [{
+                        label: 'Leads',
+                        data: [
+                            statusCount.new,
+                            statusCount.contacted,
+                            statusCount.qualified,
+                            statusCount.closed
+                        ],
+
+                        backgroundColor: [
+                            '#10b981',
+                            '#f59e0b',
+                            '#3b82f6',
+                            '#ef4444'
+                        ],
+
+                        borderRadius: 12,
+                        borderSkipped: false,
+
+                        hoverBackgroundColor: [
+                            '#34d399',
+                            '#fbbf24',
+                            '#60a5fa',
+                            '#f87171'
+                        ]
+                    }]
+                };
+
+                if (chart) chart.destroy();
+
+                chart = new Chart(ctx, {
+                    type: 'bar',
+                    data: data,
+                    options: {
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: "#fff"
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks: {
+                                    color: "#aaa"
+                                },
+
+                                grid: {
+                                    display: false
+                                }
+                            },
+                            y: {
+                                ticks: {
+                                    color: "#aaa"
+                                },
+
+                                grid: {
+                                    color: "rgba(255,255,255,0.05)"
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            function closeLeadModal() {
+                document.getElementById("leadModal").style.display = "none";
+            }
+
+            function generateLeadId() {
+                return "LD-" + Date.now();
+            }
+
+            function exportExcel() {
+
+                const worksheet =
+                    XLSX.utils.json_to_sheet(allLeads);
+
+                const workbook =
+                    XLSX.utils.book_new();
+
+                XLSX.utils.book_append_sheet(
+                    workbook,
+                    worksheet,
+                    "Leads"
+                );
+
+                XLSX.writeFile(
+                    workbook,
+                    `Lead-Report-${Date.now()}.xlsx`
+                );
+            }
+
+            async function exportPDF() {
+
+                const { jsPDF } = window.jspdf;
+
+                const doc = new jsPDF();
+
+                doc.setFontSize(18);
+
+                doc.text("Lead Report Dashboard", 14, 20);
+
+                const tableData = allLeads.map((lead, index) => [
+                    index + 1,
+                    lead.id,
+                    lead.name,
+                    lead.email,
+                    lead.phone,
+                    lead.status
+                ]);
+
+                doc.autoTable({
+                    startY: 30,
+                    head: [['No', 'ID', 'Name', 'Email', 'Phone', 'Status']],
+                    body: tableData
+                });
+
+                doc.save(`Lead-Report.pdf`);
+            }
+
+
+            const customSelects = document.querySelectorAll('.custom-select');
+
+            customSelects.forEach(select => {
+
+                const selected =
+                    select.querySelector('.select-selected');
+
+                const options =
+                    select.querySelector('.select-options');
+
+                const hiddenInput =
+                    select.querySelector('input');
+
+                selected.addEventListener('click', () => {
+
+                    document.querySelectorAll('.custom-select')
+                        .forEach(s => {
+                            if (s !== select) {
+                                s.classList.remove('active');
+                            }
+                        });
+
+                    select.classList.toggle('active');
+                });
+
+                options.querySelectorAll('div')
+                    .forEach(option => {
+
+                        option.addEventListener('click', () => {
+
+                            selected.querySelector('span')
+                                .textContent = option.textContent.trim();
+
+                            hiddenInput.value =
+                                option.dataset.value;
+                            filterLeads();
+                            select.classList.remove('active');
+                        });
+
+                    });
+
+            });
+
+            document.addEventListener('click', e => {
+
+                if (!e.target.closest('.custom-select')) {
+
+                    document.querySelectorAll('.custom-select')
+                        .forEach(select => {
+                            select.classList.remove('active');
+                        });
+
+                }
+
+            });
+
+            function showDashboard() {
+
+                document.getElementById('loginPage')
+                    .style.display = 'none';
+
+                document.getElementById('mainDashboard')
+                    .style.display = 'block';
+            }
+
+            function logout() {
+                localStorage.removeItem("isLogin");
+                localStorage.removeItem("id_admin");
+                localStorage.removeItem("username");
+                location.reload();
+            }
+
+            window.addEventListener('load', () => {
+
+                const isLogin = localStorage.getItem('isLogin');
+
+                if (isLogin === 'true') {
+                    showDashboard();
+                    loadDataFromGoogleSheet();
+                }
+
+            });
+
+            async function loadDataFromGoogleSheet() {
+                const response = await fetch(scriptUrl + "?action=getLeads");
+                const data = await response.json();
+
+                allLeads = data;
+                currentLeads = [...data];
+
+                loadLeads();
+                updateStats();
+            }
+
+            async function addLead() {
+
+                const name = document.getElementById("nameInput").value;
+                const email = document.getElementById("emailInput").value;
+                const phone = document.getElementById("phoneInput").value;
+                const source = document.getElementById("website").value;
+
+                const id_admin = localStorage.getItem("id_admin");
+
+                const data = {
+                    action: window.editLeadId ? "updateLead" : "addLead",
+                    id: window.editLeadId || ("LD-" + Date.now()),
+                    name: name,
+                    email: email,
+                    phone: phone,
+                    source: source,
+                    date: new Date().toISOString(),
+                    status: "new",
+                    id_admin: id_admin
+                };
+
+                try {
+
+                    const response = await fetch(scriptUrl, {
+                        method: "POST",
+                        body: JSON.stringify(data)
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+
+                        window.editLeadId = null;
+
+                        alert(result.message);
+
+                        loadDataFromGoogleSheet();
+
+                        document.getElementById("nameInput").value = "";
+                        document.getElementById("emailInput").value = "";
+                        document.getElementById("phoneInput").value = "";
+
+                    } else {
+
+                        alert(result.message);
+
+                    }
+                } catch (err) {
+
+                    console.error(err);
+                    alert("Gagal menambah lead");
+
+                }
+            }
+
+            async function deleteLead(id) {
+
+                if (!confirm("Yakin ingin menghapus lead ini?")) {
+                    return;
+                }
+
+                try {
+
+                    const response = await fetch(scriptUrl, {
+                        method: "POST",
+                        body: JSON.stringify({
+                            action: "deleteLead",
+                            id_lead: id
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+
+                        alert("Lead berhasil dihapus");
+
+                        loadDataFromGoogleSheet();
+
+                    } else {
+
+                        alert(result.message);
+
+                    }
+
+                } catch (err) {
+
+                    console.error(err);
+                    alert("Gagal menghapus lead");
+
+                }
+            }
+
+            function editLead(id) {
+
+                const lead = allLeads.find(l => l.id === id);
+
+                if (!lead) return;
+
+                document.getElementById("nameInput").value = lead.name;
+                document.getElementById("emailInput").value = lead.email;
+                document.getElementById("phoneInput").value = lead.phone;
+
+                window.editLeadId = lead.id;
+
+                alert("Edit data lalu klik Tambah Lead untuk menyimpan perubahan.");
+            }
+        </script>
+</body>
+
+</html>
